@@ -29,9 +29,54 @@ jobs:
             unzip -o PrivateVault-Android.zip
           fi
 
+      - name: Use Google Maven Central Mirror (Avoid 429 Rate Limit)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          allprojects {
+              buildscript {
+                  repositories {
+                      all { ArtifactRepository repo ->
+                          if (repo instanceof MavenArtifactRepository &&
+                              repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                              repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                          }
+                      }
+                  }
+              }
+              repositories {
+                  all { ArtifactRepository repo ->
+                      if (repo instanceof MavenArtifactRepository &&
+                          repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                          repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                      }
+                  }
+              }
+          }
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  all { ArtifactRepository repo ->
+                      if (repo instanceof MavenArtifactRepository &&
+                          repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                          repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                      }
+                  }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  all { ArtifactRepository repo ->
+                      if (repo instanceof MavenArtifactRepository &&
+                          repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                          repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                      }
+                  }
+              }
+          }
+          EOF
+
       - name: Build Debug APK
         working-directory: PrivateVault-Android
-        run: gradle assembleDebug --no-daemon
+        run: |
+          gradle assembleDebug --no-daemon || (sleep 15 && gradle assembleDebug --no-daemon)
 
       - name: Prepare APK Artifact
         run: |
