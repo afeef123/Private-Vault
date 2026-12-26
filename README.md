@@ -1,14 +1,24 @@
+<div align="center">
+
 # Private Vault
+
+**Organize personal records in one Android app.**
+
+Android debug preview · Use fictional test records
+
+[![Download Android preview APK](https://img.shields.io/badge/Download_APK-v1.6.2_Preview-087D83?style=for-the-badge&logo=android&logoColor=white)](https://github.com/afeef123/Private-Vault/releases/download/v1.6.2-preview/PrivateVault-v1.6.2-preview.apk)
+
+[Release notes](https://github.com/afeef123/Private-Vault/releases/tag/v1.6.2-preview) · [Report a bug](https://github.com/afeef123/Private-Vault/issues/new)
+
+</div>
 
 An Android project for organizing personal documents, identity records, login details and card information on one device.
 
 [Android source ZIP](./PrivateVault-Android.zip) · [Build history](https://github.com/afeef123/Private-Vault/actions/workflows/build-apk.yml)
 
-## Try the development build
+## Install
 
-1. Open a successful Android workflow run while signed in to GitHub.
-2. Download the APK artifact under **Artifacts** and extract the archive.
-3. Open `PrivateVault-v1.0.0.apk` on a test device.
+Download the v1.6.2 preview APK above, open it on an Android test device, and follow the installation prompt.
 
 ## Test data and privacy
 
