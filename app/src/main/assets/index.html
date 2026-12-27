@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Private Vault — All-in-One Offline Locker & Password Manager</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="light">
+
+<!-- LOCK SCREEN -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card">
+    <div class="ls-logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.2"/><path d="M12 13.2v2.3"/></svg>
+    </div>
+    <h1 class="ls-title">Private Vault</h1>
+    <p class="ls-sub">Enter your PIN to unlock</p>
+
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="pinModeBtn">Use PIN</button>
+      <button type="button" class="mode-btn" id="mpModeBtn">Use Master Password</button>
+    </div>
+
+    <div id="keyfileLockBar" style="display:none;margin:0 0 10px;padding:8px 10px;border-radius:12px;border:1px solid rgba(16,185,129,0.32);background:rgba(16,185,129,0.08);align-items:center;justify-content:space-between;gap:8px;">
+      <div style="text-align:left;min-width:0;">
+        <div id="keyfileLockTitle" style="font-size:11px;font-weight:700;color:#059669;">2FA Keyfile Required</div>
+        <div id="keyfileLockDesc" style="font-size:10px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select your .pvkey file</div>
+      </div>
+      <button type="button" id="lockSelectKeyBtn" style="flex-shrink:0;padding:5px 10px;border-radius:8px;border:none;background:#10b981;color:#ffffff;font-size:11px;font-weight:600;cursor:pointer;">Select</button>
+    </div>
+    <input type="file" id="pvkeyFileInput" accept=".pvkey,.txt,*/*" style="display:none;">
+
+    <div id="pinArea">
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="pin-hint" id="pinHint" style="min-height:16px;"></div>
+      <div class="keypad" id="keypad">
+        <button type="button" class="key" data-digit="1">1</button><button type="button" class="key" data-digit="2">2</button><button type="button" class="key" data-digit="3">3</button>
+        <button type="button" class="key" data-digit="4">4</button><button type="button" class="key" data-digit="5">5</button><button type="button" class="key" data-digit="6">6</button>
+        <button type="button" class="key" data-digit="7">7</button><button type="button" class="key" data-digit="8">8</button><button type="button" class="key" data-digit="9">9</button>
+        <button type="button" class="key ghost" id="bioBtn" title="Fingerprint Unlock" aria-label="Fingerprint Unlock">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+        </button>
+        <button type="button" class="key" data-digit="0">0</button>
+        <button type="button" class="key ghost" id="backBtn" aria-label="Backspace">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mpArea" style="display:none;margin:10px 0 12px;">
+      <input class="input" id="mpInput" type="password" placeholder="Enter master password" autocomplete="current-password" style="margin-bottom:9px;">
+      <button type="button" class="primary-btn" id="mpUnlockBtn">Unlock Vault</button>
+      <div class="pin-hint" id="mpHint" style="margin:8px 0 8px;">Or unlock with fingerprint</div>
+      <button type="button" class="ghost-btn" id="mpBioBtn" style="width:100%;">Fingerprint Unlock</button>
+    </div>
+
+    
+
+    <div class="ls-footer">
+      <button type="button" class="ls-foot-btn" id="lockEmgBtn">Emergency Card</button>
+      <span class="ls-sep">•</span>
+      <button type="button" class="ls-foot-btn" id="forgotLockBtn">Forgot PIN?</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">Private Vault</div>
+        <div class="brand-sub"><span class="dot-live"></span> Offline • No Tracking</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="globalSearchBtn" title="Global Search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" title="Toggle Dark/Light Mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <button class="icon-btn" id="quickLockBtn" title="Quick Lock">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="profile-bar" id="profileBar"></div>
+  <div class="decoy-banner" id="decoyBanner">Decoy Vault Active — Secondary isolated space</div>
+
+  <main class="content">
+    <!-- HOME -->
+    <section class="view active" id="view-home">
+      <div style="position:relative;margin-bottom:12px;">
+        <div class="home-search-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="homeGlobalSearch" type="search" autocomplete="off" placeholder="Search logins, bank, ID, gift cards...">
+          <button type="button" id="homeSearchClear" aria-label="Clear search">×</button>
+        </div>
+        <div id="homeSearchResults" style="display:none;margin-top:8px;"></div>
+      </div>
+      <div id="integrityBanner" style="display:none;margin-bottom:12px;"></div>
+      <div class="p3-section-lbl"><span>Categories</span><button type="button" onclick="switchTab('vault')">Edit</button></div>
+      <div class="p3-cat-grid" id="statGrid"></div>
+
+      <div class="hero-status p3-compact">
+        <div class="hero-row">
+          <div>
+            <div class="hero-title" id="heroTitle">Vault Secured Locally</div>
+            <div class="hero-desc">Encrypted DB & attachments, FLAG_SECURE active, zero INTERNET permission.</div>
+          </div>
+          <span class="pill pill-teal">AES-256</span>
+        </div>
+        <div class="storage-bar">
+          <div class="sb-media" style="width:45%"></div>
+          <div class="sb-docs" style="width:33%"></div>
+          <div class="sb-keys" style="width:12%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:7px;">
+          <span id="backupStatusText">Backup reminder: Monthly</span>
+          <span id="storageUsedText">14.8 MB encrypted</span>
+        </div>
+      </div>
+
+
+
+      <div class="quick-actions">
+        <button class="qa-btn" id="qaScanBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+          <span>Scan & OCR</span>
+        </button>
+        <button class="qa-btn" id="qaEmgBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Emergency</span>
+        </button>
+        <button class="qa-btn" id="qaBinBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6m4-6v6"/></svg>
+          <span id="binCountLbl">Bin (0)</span>
+        </button>
+      </div>
+
+      <div class="section-head">
+        <h3>Security & Duplicate Audit</h3>
+        <button class="link-btn" id="homeSecScanBtn">Scan →</button>
+      </div>
+      <div class="card" id="healthCard"></div>
+
+      <div class="section-head">
+        <h3>Smart Expiry Reminders</h3>
+        <div style="display:flex;gap:8px;">
+          <button class="link-btn" id="openRenewalBtn">Checklist</button>
+          <button class="link-btn" id="openExpiryRulesBtn">Rules →</button>
+        </div>
+      </div>
+      <div id="smartExpiryList"></div>
+
+      <div class="section-head">
+        <h3>Favourites</h3>
+        <button class="link-btn" id="homeFavBtn">View All</button>
+      </div>
+      <div id="homeFavList"></div>
+
+      <div class="section-head">
+        <h3>Custom Categories</h3>
+        <button class="link-btn" id="addCatBtn">+ New</button>
+      </div>
+      <div id="catList"></div>
+    </section>
+
+    <!-- PASSWORDS -->
+    <section class="view" id="view-passwords">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="input" id="pwSearch" placeholder="Search logins, URLs, or custom fields...">
+      </div>
+      <div class="chip-row" id="pwFilters">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="fav">Favourites</button>
+        <button class="chip" data-filter="2fa">With 2FA</button>
+        <button class="chip" data-filter="dup">Weak / Duplicate</button>
+      </div>
+      <div class="chip-row" id="pwCatFilters">
+        <button class="chip active" data-pcat="All">All Categories</button>
+        <button class="chip" data-pcat="Social Media">Social Media</button>
+        <button class="chip" data-pcat="Email">Email</button>
+        <button class="chip" data-pcat="Shopping">Shopping</button>
+        <button class="chip" data-pcat="Banking">Banking</button>
+        <button class="chip" data-pcat="Work">Work</button>
+        <button class="chip" data-pcat="Wi-Fi">Wi-Fi</button>
+        <button class="chip" data-pcat="Government portals">Gov Portals</button>
+        <button class="chip" data-pcat="Others">Others</button>
+      </div>
+      <div id="pwList"></div>
+    </section>
+
+    <!-- CARDS & IDS -->
+    <section class="view" id="view-cards">
+      <div class="chip-row" id="cardFilters">
+        <button class="chip active" data-filter="all">All Wallet</button>
+        <button class="chip" data-filter="fav">Favourites</button>
+        <button class="chip" data-filter="card">Bank Cards</button>
+        <button class="chip" data-filter="id">Gov IDs</button>
+        <button class="chip" data-filter="dup">Duplicates</button>
+      </div>
+      <div id="cardsList"></div>
+    </section>
+
+    <!-- VAULT -->
+    <section class="view" id="view-vault">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div class="search-wrap" style="flex:1;margin-bottom:0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input class="input" id="vaultSearch" placeholder="Search files, notes, or tags...">
+        </div>
+        <button class="ghost-btn" id="vaultScanBtn" style="white-space:nowrap;padding:8px 10px;">Scan OCR</button>
+        <button class="ghost-btn" id="vaultShareBtn" style="white-space:nowrap;padding:8px 10px;">Share In</button>
+      </div>
+      <div class="chip-row" id="vaultFilters">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="fav">Favourites</button>
+        <button class="chip" data-filter="bank">Bank</button>
+        <button class="chip" data-filter="id_group">ID & Passport</button>
+        <button class="chip" data-filter="vehicle_group">License & Vehicle</button>
+        <button class="chip" data-filter="insurance">Insurance & Health</button>
+        <button class="chip" data-filter="property">Property</button>
+        <button class="chip" data-filter="passkey">Passkeys</button>
+        <button class="chip" data-filter="gift_card">Gift Cards</button>
+        <button class="chip" data-filter="business">Business</button>
+        <button class="chip" data-filter="doc">Docs</button>
+        <button class="chip" data-filter="note">Secure Notes</button>
+        <button class="chip" data-filter="photo">Photos</button>
+      </div>
+      <div id="vaultList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="set-hero">
+        <div class="set-hero-top">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="set-shield">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div>
+              <div style="font-size:15px;font-weight:700;letter-spacing:-0.015em;">Vault Protected</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:1px;">Air-gapped • Zero tracking • Local keys</div>
+            </div>
+          </div>
+          <span class="pill pill-teal">Verified</span>
+        </div>
+        <div class="sec-grid" style="display:none;">
+          <div class="sec-badge"><span class="dot-live"></span>AES-256-GCM</div>
+        </div>
+      </div>
+
+      <div class="set-group-label" style="margin-top:4px;">Quick Controls</div>
+      <div class="d2-bento" id="d2Bento">
+        <button type="button" class="d2-tile on" id="bentoReauthBtn">
+          <div class="d2-tile-top">
+            <span class="d2-ico" style="background:var(--teal-soft);color:var(--teal);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 11c0 3-2 6-2 6M16 11a4 4 0 0 0-8 0c0 4 2 7 4 9"/></svg></span>
+            <span class="d2-state" id="bentoReauthSt">ON</span>
+          </div>
+          <div><div class="d2-name">Re-Auth Reveal</div><div class="d2-sub">Before viewing secrets</div></div>
+        </button>
+        <button type="button" class="d2-tile on" id="bentoFaceDownBtn">
+          <div class="d2-tile-top">
+            <span class="d2-ico" style="background:var(--indigo-soft);color:var(--indigo);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+            <span class="d2-state" id="bentoFaceDownSt">ON</span>
+          </div>
+          <div><div class="d2-name">Face-Down Lock</div><div class="d2-sub">Flip phone to lock</div></div>
+        </button>
+        <button type="button" class="d2-tile on" id="bentoNotifBtn">
+          <div class="d2-tile-top">
+            <span class="d2-ico" style="background:var(--amber-soft);color:var(--amber);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+            <span class="d2-state" id="bentoNotifSt">ON</span>
+          </div>
+          <div><div class="d2-name">Private Alerts</div><div class="d2-sub">Hide lock-screen text</div></div>
+        </button>
+        <button type="button" class="d2-tile" id="bentoLockNowBtn">
+          <div class="d2-tile-top">
+            <span class="d2-ico" style="background:var(--rose-soft);color:var(--rose);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <span class="d2-state">TAP</span>
+          </div>
+          <div><div class="d2-name">Lock Now</div><div class="d2-sub">Instant secure lock</div></div>
+        </button>
+      </div>
+
+      <!-- Hidden backing toggles wired to Bento Tiles -->
+      <div style="display:none;" aria-hidden="true">
+        <input type="checkbox" id="reauthToggle" checked>
+        <input type="checkbox" id="hideNotifToggle" checked>
+        <input type="checkbox" id="faceDownToggle" checked>
+      </div>
+
+      <div class="set-group-label">General</div>
+      <div class="set-card">
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg></div>
+            <div><div class="setting-title">Appearance</div><div class="setting-desc">Light • Midnight Navy • AMOLED</div></div>
+          </div>
+          <button class="set-pill-btn" id="settingsThemeBtn">Switch</button>
+        </div>
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
+            <div><div class="setting-title">Auto-Lock Timer</div></div>
+          </div>
+          <button class="set-picker-btn" id="autoLockBtn" type="button"><span id="autoLockLbl">Instant</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+            <div><div class="setting-title">Clipboard Auto-Clear</div></div>
+          </div>
+          <button class="set-picker-btn" id="clipBtn" type="button"><span id="clipLbl">30 sec</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+            <div><div class="setting-title">Expiry Alert Rules</div></div>
+          </div>
+          <button class="set-pill-btn" id="settingsExpiryRulesBtn">Edit</button>
+        </div>
+      </div>
+
+      <div class="set-group-label">Security</div>
+      <div class="set-card">
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico accent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+            <div><div class="setting-title">PIN & Master Password</div></div>
+          </div>
+          <button class="set-pill-btn" id="openCredModalBtn">Change</button>
+        </div>
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico accent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.5"/></svg></div>
+            <div><div class="setting-title">Security Scanner</div><div class="setting-desc">12-point offline audit</div></div>
+          </div>
+          <button class="set-pill-btn" id="runSecScannerBtn">Scan</button>
+        </div>
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <div><div class="setting-title">Intruder Log</div><div class="setting-desc" id="intruderLogSummary">Progressive lockout • 0 failed</div></div>
+          </div>
+          <button class="set-pill-btn" id="viewIntruderBtn">View</button>
+        </div>
+      </div>
+
+      <details class="set-acc">
+        <summary><span>Advanced Security</span><span class="acc-chev">▾</span></summary>
+        <div class="set-acc-body">
+          <div class="setting-row">
+            <div class="set-left">
+              <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.2"/></svg></div>
+              <div><div class="setting-title">Device Integrity</div><div class="setting-desc" id="integritySetDesc">Root & overlay check</div></div>
+            </div>
+            <button class="set-pill-btn" id="checkIntegrityBtn">Check</button>
+          </div>
+          <div class="setting-row">
+            <div class="set-left">
+              <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3"/></svg></div>
+              <div><div class="setting-title">Keyfile Unlock (2FA)</div><div class="setting-desc" id="keyfileSetDesc">Optional • Off by default</div></div>
+            </div>
+            <button class="set-pill-btn" id="manageKeyfileBtn">Setup</button>
+          </div>
+          <div class="setting-row">
+            <div class="set-left">
+              <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div>
+              <div><div class="setting-title">Allow Screenshots</div><div class="setting-desc" id="screenshotSetDesc">Blocked • Auto-resets on lock</div></div>
+            </div>
+            <button class="set-pill-btn" id="toggleScreenshotBtn">Off</button>
+          </div>
+          <div class="setting-row">
+            <div class="set-left">
+              <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+              <div><div class="setting-title">Key Rotation</div><div class="setting-desc" id="dekVerText">DEK v1 • AES-256-GCM</div></div>
+            </div>
+            <button class="set-pill-btn" id="rotateDekBtn">Rotate</button>
+          </div>
+          <div class="setting-row">
+            <div class="set-left">
+              <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+              <div><div class="setting-title">Temp Cache Shred</div><div class="setting-desc">Wipe decrypted previews</div></div>
+            </div>
+            <button class="set-pill-btn" id="shredCacheBtn">Shred</button>
+          </div>
+          <div class="setting-row">
+            <div class="set-left">
+              <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div><div class="setting-title">Passphrase Generator</div></div>
+            </div>
+            <button class="set-pill-btn" id="openPassphraseBtn" type="button">Open</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="set-group-label">Backup & Recovery</div>
+      <div class="set-card">
+        <div class="setting-row" id="openBackupPageBtn" style="cursor:pointer;">
+          <div class="set-left">
+            <div class="set-ico accent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4l2.5 2.5"/></svg></div>
+            <div>
+              <div class="setting-title">Backup & Recovery</div>
+              <div class="setting-desc">Export • Restore • Key • Emergency Kit</div>
+            </div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+
+      <div class="set-group-label">Data</div>
+      <div class="set-card">
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+            <div><div class="setting-title">Recycle Bin</div></div>
+          </div>
+          <button class="set-pill-btn" id="openBinSettingsBtn">Open</button>
+        </div>
+        <div class="setting-row">
+          <div class="set-left">
+            <div class="set-ico danger"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div>
+            <div><div class="setting-title" style="color:var(--rose-text);">Reset Vault Data</div></div>
+          </div>
+          <button class="set-pill-btn" id="wipeBtn" style="color:var(--rose-text);border-color:rgba(244,63,94,0.3);">Reset</button>
+        </div>
+      </div>
+
+      <div class="set-footer-clean">
+        <strong>Private Vault v5.10.1</strong> • 100% Offline<br>
+        Developed by Muhammed Afeef
+      </div>
+    </section>
+  </main>
+
+  <button class="fab hidden" id="fabBtn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span id="fabLabel">Add</span>
+  </button>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="passwords">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M16 7l2 2m1-5 2 2"/></svg>
+      <span>Passwords</span>
+    </button>
+    <button class="nav-btn" data-tab="cards">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Cards & IDs</span>
+    </button>
+    <button class="nav-btn" data-tab="vault">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span>Vault</span>
+    </button>
+    <button class="nav-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modalContent"></div></div>
+<div class="sheet-backdrop" id="sheetBackdrop"><div class="sheet" id="sheetContent"></div></div>
+<div class="toast" id="toast"></div>
+
+
+<!-- Dedicated Backup & Recovery Page (v5.7.0) -->
+<div class="br-overlay" id="backupPageOverlay" aria-hidden="true">
+  <div class="br-header">
+    <button type="button" class="br-back" id="backupPageBackBtn" aria-label="Back">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="br-title">Backup & Recovery</div>
+  </div>
+  <div class="br-body">
+    <div class="set-group-label" style="margin-top:0;">Encrypted Backup</div>
+    <div class="set-card" style="padding:0 13px;">
+      <div class="set-bk-actions">
+        <button class="primary-btn" id="exportBtn">Export .pvault</button>
+        <button class="set-pill-btn" id="restoreBtn">Restore</button>
+      </div>
+      <div class="setting-row">
+        <div class="set-left">
+          <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div><div class="setting-title">Backup Reminder</div><div class="setting-desc">Offline schedule reminder</div></div>
+        </div>
+        <button class="set-picker-btn" id="backupRemBtn" type="button"><span id="backupRemLbl">Monthly</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+      <div class="setting-row">
+        <div class="set-left">
+          <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+          <div><div class="setting-title">Import CSV</div><div class="setting-desc">Chrome • Bitwarden • Google</div></div>
+        </div>
+        <button class="set-pill-btn" id="csvImportBtn" type="button">Import</button>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;">
+      </div>
+      <div class="setting-row">
+        <div class="set-left">
+          <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div>
+          <div><div class="setting-title">Emergency Kit (PDF)</div><div class="setting-desc">Printable recovery sheet</div></div>
+        </div>
+        <button class="set-pill-btn" id="openEmergencyKitBtn" type="button">Open</button>
+      </div>
+      <div class="setting-row" style="border-bottom:none;">
+        <div class="set-left">
+          <div class="set-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+          <div><div class="setting-title">Encrypted Storage</div><div class="setting-desc" id="storageSummaryDesc">Calculating local usage…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-group-label" style="margin-top:18px;">Recovery Key (24-Char)</div>
+    <div class="set-card" style="padding:14px;">
+      <div class="recovery-code" id="recoveryKeyDisplay"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px;">
+        <button class="set-pill-btn" id="copyRecBtn">Copy</button>
+        <button class="set-pill-btn" id="verifyRecBtn">Verify</button>
+        <button class="set-pill-btn" id="regenRecBtn">Rotate</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:9px;line-height:1.45;">Zero-server app: save this key offline. Never store it in cloud notes or screenshots.</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
+<div id="pvSelectOverlay" aria-hidden="true">
+  <div id="pvSelectSheet" role="dialog" aria-modal="true">
+    <div class="pv-sheet-handle"></div>
+    <div class="pv-sheet-head">
+      <div class="pv-sheet-title" id="pvSelectTitle">Select Option</div>
+      <button type="button" class="icon-btn" id="pvSelectClose">×</button>
+    </div>
+    <div class="pv-sheet-list" id="pvSelectList"></div>
+  </div>
+</div>
+
+
+<div id="setupOverlay" aria-hidden="true">
+  <div class="setup-card">
+    <div style="text-align:center;margin-bottom:14px;">
+      <div class="brand-icon" style="width:48px;height:48px;border-radius:15px;margin:0 auto 12px;background:#0f172a;display:flex;align-items:center;justify-content:center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <div style="font-size:20px;font-weight:700;letter-spacing:-0.025em;" id="setupTitle">Welcome to Private Vault</div>
+      <div style="font-size:12.5px;color:var(--muted,#64748b);margin-top:4px;" id="setupSub">100% offline • No account • No tracking</div>
+    </div>
+    <div class="setup-dots">
+      <div class="setup-dot active" id="sDot1"></div>
+      <div class="setup-dot" id="sDot2"></div>
+      <div class="setup-dot" id="sDot3"></div>
+    </div>
+
+    <div id="setupStep1">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Create Master Password</div>
+      <input class="input" id="suMp1" type="password" placeholder="At least 6 characters" autocomplete="new-password" style="margin-bottom:8px;">
+      <div class="strength-track" style="height:6px;margin-bottom:10px;"><div class="strength-fill" id="suStrength" style="width:0%;background:#10b981;"></div></div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Confirm Master Password</div>
+      <input class="input" id="suMp2" type="password" placeholder="Re-enter master password" autocomplete="new-password">
+      <div class="setup-err" id="suErr1"></div>
+      <button type="button" class="primary-btn" id="suNext1">Continue</button>
+      <button type="button" class="ghost-btn" id="suRestoreBackupBtn" style="margin-top:8px;font-size:12.5px;">Restore from .pvault Backup</button>
+    </div>
+
+    <div id="setupStep2" style="display:none;">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Set 4-Digit Quick PIN</div>
+      <input class="input" id="suPin" type="password" inputmode="numeric" maxlength="4" placeholder="e.g. 4829" style="margin-bottom:12px;letter-spacing:0.25em;font-weight:700;">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Optional Decoy PIN (Different 4 digits)</div>
+      <input class="input" id="suDecoy" type="password" inputmode="numeric" maxlength="4" placeholder="Leave blank to skip" style="letter-spacing:0.25em;">
+      <div class="setup-err" id="suErr2"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="ghost-btn" id="suBack2" style="width:36%;">Back</button>
+        <button type="button" class="primary-btn" id="suNext2" style="flex:1;">Continue</button>
+      </div>
+    </div>
+
+    <div id="setupStep3" style="display:none;">
+      <div style="font-size:12.5px;color:var(--muted,#64748b);text-align:center;line-height:1.45;">Save this <b>24-character Recovery Key</b> offline. It helps recover your vault if you forget your password.</div>
+      <div class="setup-rkey" id="suRecKey"></div>
+      <button type="button" class="ghost-btn" id="suCopyKey" style="margin-bottom:6px;">Copy Recovery Key</button>
+      <label class="setup-check">
+        <input type="checkbox" id="suConfirmSaved">
+        <span>I have saved my Recovery Key somewhere safe.</span>
+      </label>
+      <div class="setup-err" id="suErr3"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="ghost-btn" id="suBack3" style="width:36%;">Back</button>
+        <button type="button" class="primary-btn" id="suFinish" style="flex:1;">Create Vault</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="recoveryOverlay" aria-hidden="true">
+  <div class="rec-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;">Recover Vault Access</div>
+      <button type="button" class="icon-btn" id="recCloseBtn">×</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted,#64748b);line-height:1.45;margin-bottom:12px;">
+      Enter your 24-character Recovery Key to set a new Master Password and 4-digit PIN.
+    </div>
+    <div style="font-size:11.5px;font-weight:600;margin-bottom:5px;">Recovery Key</div>
+    <input class="input" id="recKeyInput" type="text" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" style="font-family:ui-monospace,monospace;font-size:12.5px;margin-bottom:10px;">
+    <div style="font-size:11.5px;font-weight:600;margin-bottom:5px;">New Master Password</div>
+    <input class="input" id="recNewMp" type="password" placeholder="At least 6 characters" autocomplete="new-password" style="margin-bottom:10px;">
+    <div style="font-size:11.5px;font-weight:600;margin-bottom:5px;">New 4-Digit Quick PIN</div>
+    <input class="input" id="recNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" style="letter-spacing:0.25em;font-weight:700;">
+    <div class="setup-err" id="recErr"></div>
+    <button type="button" class="primary-btn" id="recSubmitBtn">Reset & Unlock Vault</button>
+  </div>
+</div>
+
+</body>
+</html>
