@@ -14,7 +14,7 @@ Android debug preview · Use fictional test records
 
 An Android project for organizing personal documents, identity records, login details and card information on one device.
 
-[Android source ZIP](./PrivateVault-Android.zip) · [Build history](https://github.com/afeef123/Private-Vault/actions/workflows/build-apk.yml)
+[Android source ZIP (v5.10.1)](./PrivateVault-Android.zip) · [Build history](https://github.com/afeef123/Private-Vault/actions/workflows/build-apk.yml)
 
 ## Install
 
