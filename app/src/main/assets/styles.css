@@ -640,7 +640,7 @@
   /* Modals */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(3,6,12,0.72); backdrop-filter: blur(4px);
-    z-index: 60; display: none; align-items: flex-end; justify-content: center; padding: 10px;
+    z-index: 10002; display: none; align-items: flex-end; justify-content: center; padding: 10px;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
@@ -682,7 +682,7 @@
   }
   .sheet-backdrop {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.56);
-    backdrop-filter: blur(6px); z-index: 95;
+    backdrop-filter: blur(6px); z-index: 10003;
     display: none; align-items: flex-end; justify-content: center;
   }
   .sheet-backdrop.open { display: flex; }
@@ -931,7 +931,7 @@ select.input, select {
 #pvSelectOverlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 10004;
   background: rgba(0, 0, 0, 0.56);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -3183,7 +3183,7 @@ body:not(.light) .home-search-pill {
   .br-overlay {
     position: fixed;
     inset: 0;
-    z-index: 95;
+    z-index: 50;
     background: var(--bg);
     display: none;
     flex-direction: column;

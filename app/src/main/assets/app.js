@@ -2804,6 +2804,7 @@
         restoreNativeAttachments(restored);
         window.__pvVaultCorrupted = false;
         state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...restored };
+        window.state = state;
         applyTheme(); saveState(); renderAll();
         $('sheetBackdrop').classList.remove('open');
         showToast('Vault decrypted & restored successfully');
@@ -2833,6 +2834,7 @@
       window.__pvVaultCorrupted = false;
       window.__pvLastRecoveryKey = '';
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      window.state = state;
       applyTheme(); saveState(); closeModal(); renderAll();
       showToast('Vault reset');
       if (typeof openFirstTimeSetup === 'function') setTimeout(openFirstTimeSetup, 120);
@@ -3256,7 +3258,6 @@
   if (typeof applyTheme === 'function') window.applyTheme = applyTheme;
   if (typeof state !== 'undefined') window.state = state;
   window.__pvPendingBio = null;
-})();
 
   let pendingBioAction = null;
   window.onNativeBiometricResult = (ok) => {
@@ -3346,6 +3347,7 @@
     window.__pvVaultCorrupted = false;
     window.__pvLastRecoveryKey = '';
     state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...restored };
+    window.state = state;
     applyTheme(); saveState(); renderAll();
     if ($('sheetBackdrop')) $('sheetBackdrop').classList.remove('open');
     if (typeof closeFirstTimeSetup === 'function') closeFirstTimeSetup();
@@ -3831,6 +3833,10 @@
   function openFirstTimeSetup() {
     const ov = document.getElementById('setupOverlay');
     if (!ov) return;
+    const fb = document.getElementById('suFinish');
+    if (fb) { fb.disabled = false; fb.textContent = 'Create Vault'; }
+    const err3 = document.getElementById('suErr3');
+    if (err3) err3.textContent = '';
     ov.classList.add('open');
     ov.setAttribute('aria-hidden', 'false');
     showSetupStep(1);
@@ -3899,6 +3905,8 @@
       return;
     }
     if (t.closest('#suFinish')) {
+      const finishBtn = t.closest('#suFinish');
+      if (finishBtn.disabled) return;
       const ok = document.getElementById('suConfirmSaved')?.checked;
       const err = document.getElementById('suErr3');
       if (!ok) { if (err) err.textContent = 'Please confirm you saved your Recovery Key.'; return; }
@@ -3906,9 +3914,14 @@
       const mp = (document.getElementById('suMp1')?.value || '').trim();
       const pin = (document.getElementById('suPin')?.value || '').trim();
       const decoy = (document.getElementById('suDecoy')?.value || '').trim();
-      const rawRec = window.__pvSetupRecoveryKey || makeRecoveryKey();
+      if (mp.length < 6) { showSetupStep(1); return; }
+      if (!/^\d{4}$/.test(pin)) { showSetupStep(2); return; }
+      finishBtn.disabled = true;
+      finishBtn.textContent = 'Creating vault…';
       (async () => {
         try {
+          await new Promise(r => setTimeout(r, 16));
+          const rawRec = window.__pvSetupRecoveryKey || makeRecoveryKey();
           state.masterPass = await hashSecret(mp);
           state.pin = await hashSecret(pin);
           state.decoyPin = decoy ? await hashSecret(decoy) : '';
@@ -3921,8 +3934,11 @@
           if (typeof unlock === 'function') unlock('main');
           if (typeof renderAll === 'function') renderAll();
           if (typeof showToast === 'function') showToast('Vault created & encrypted offline');
-        } catch (_) {
-          if (err) err.textContent = 'Crypto engine unavailable on this device.';
+        } catch (ex) {
+          if (err) err.textContent = (ex && ex.message) ? ex.message : 'Crypto engine unavailable on this device.';
+        } finally {
+          finishBtn.disabled = false;
+          finishBtn.textContent = 'Create Vault';
         }
       })();
       return;
@@ -3970,6 +3986,8 @@
       }
     }
     if (e.target && e.target.closest && e.target.closest('#recSubmitBtn')) {
+      const recBtn = e.target.closest('#recSubmitBtn');
+      if (recBtn.disabled) return;
       const err = $('recErr');
       if ((state.lockoutUntil || 0) > Date.now()) {
         const waitSec = Math.ceil((state.lockoutUntil - Date.now()) / 1000);
@@ -3984,30 +4002,39 @@
       const storedKey = isSecretHashed(state.recoveryKey) ? state.recoveryKey : normRecKey(state.recoveryKey);
       const newMp = ($('recNewMp')?.value || '').trim();
       const newPin = ($('recNewPin')?.value || '').trim();
+      recBtn.disabled = true;
+      recBtn.textContent = 'Verifying…';
       (async () => {
-        const ok = await verifySecret(entered, storedKey);
-        if (!ok) {
-          const backoff = recordFailedUnlock('RecoveryKey');
-          if (err) err.textContent = backoff ? `Locked out (${backoff} cooldown).` : 'Invalid Recovery Key.';
-          return;
+        try {
+          const ok = await verifySecret(entered, storedKey);
+          if (!ok) {
+            const backoff = recordFailedUnlock('RecoveryKey');
+            if (err) err.textContent = backoff ? `Locked out (${backoff} cooldown).` : 'Invalid Recovery Key.';
+            return;
+          }
+          if (newMp.length < 6) {
+            if (err) err.textContent = 'New Master Password needs at least 6 characters.';
+            return;
+          }
+          if (!/^\d{4}$/.test(newPin)) {
+            if (err) err.textContent = 'New PIN must be exactly 4 digits.';
+            return;
+          }
+          state.masterPass = await hashSecret(newMp);
+          state.pin = await hashSecret(newPin);
+          state.failedAttempts = 0;
+          state.lockoutUntil = 0;
+          state.setupComplete = true;
+          if (typeof saveState === 'function') saveState();
+          closeRecoveryModal();
+          if (typeof unlock === 'function') unlock('main');
+          if (typeof toast === 'function') toast('Credentials reset with Recovery Key');
+        } catch (ex) {
+          if (err) err.textContent = (ex && ex.message) ? ex.message : 'Recovery failed.';
+        } finally {
+          recBtn.disabled = false;
+          recBtn.textContent = 'Reset & Unlock Vault';
         }
-        if (newMp.length < 6) {
-          if (err) err.textContent = 'New Master Password needs at least 6 characters.';
-          return;
-        }
-        if (!/^\d{4}$/.test(newPin)) {
-          if (err) err.textContent = 'New PIN must be exactly 4 digits.';
-          return;
-        }
-        state.masterPass = await hashSecret(newMp);
-        state.pin = await hashSecret(newPin);
-        state.failedAttempts = 0;
-        state.lockoutUntil = 0;
-        state.setupComplete = true;
-        if (typeof saveState === 'function') saveState();
-        closeRecoveryModal();
-        if (typeof unlock === 'function') unlock('main');
-        if (typeof toast === 'function') toast('Credentials reset with Recovery Key');
       })();
     }
   });
@@ -4671,3 +4698,4 @@
       return;
     }
   });
+})();
