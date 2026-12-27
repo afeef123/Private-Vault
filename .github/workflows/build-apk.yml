@@ -3,6 +3,8 @@ name: Build Private Vault APK
 on:
   push:
     branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -12,25 +14,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP if uploaded
+      - name: Resolve project directory
         run: |
-          if [ -f "PrivateVault-Android.zip" ]; then
+          if [ -f "settings.gradle.kts" ]; then
+            echo "PROJ_DIR=." >> $GITHUB_ENV
+          elif [ -f "PrivateVault-Android.zip" ]; then
             echo "Found PrivateVault-Android.zip — extracting..."
             rm -rf PrivateVault-Android
             mkdir -p PrivateVault-Android
             unzip -o PrivateVault-Android.zip -d PrivateVault-Android
-          fi
-          if [ -f "PrivateVault-Android/settings.gradle.kts" ]; then
-            echo "PROJ_DIR=PrivateVault-Android" >> $GITHUB_ENV
-          elif [ -f "settings.gradle.kts" ]; then
-            echo "PROJ_DIR=." >> $GITHUB_ENV
-          else
-            FOUND=$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
+            FOUND=$(find PrivateVault-Android -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
             if [ -n "$FOUND" ]; then
               echo "PROJ_DIR=$(dirname "$FOUND")" >> $GITHUB_ENV
             else
-              echo "ERROR: settings.gradle.kts not found!" && ls -la && exit 1
+              echo "ERROR: settings.gradle.kts not found!" && exit 1
             fi
+          else
+            echo "ERROR: settings.gradle.kts not found!" && exit 1
           fi
 
       - name: Read dynamic version from build.gradle.kts
@@ -75,16 +75,43 @@ jobs:
           cd "$PROJ_DIR"
           gradle assembleDebug --no-daemon || (sleep 15 && gradle assembleDebug --no-daemon)
 
-      - name: Rename versioned APK
+      - name: Package Debug APK
         run: |
           mkdir -p dist
           APK=$(find "$PROJ_DIR" -path "*/outputs/apk/debug/app-debug.apk" | head -n 1)
-          if [ -z "$APK" ]; then echo "ERROR: APK not found!" && exit 1; fi
-          cp "$APK" "dist/PrivateVault-v${APP_VER}.apk"
-          ls -lh "dist/PrivateVault-v${APP_VER}.apk"
+          if [ -z "$APK" ]; then echo "ERROR: Debug APK not found!" && exit 1; fi
+          cp "$APK" "dist/PrivateVault-v${APP_VER}-debug.apk"
+          ls -lh "dist/PrivateVault-v${APP_VER}-debug.apk"
 
-      - name: Upload APK artifact
+      - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PrivateVault-v${{ env.APP_VER }}-APK
-          path: dist/PrivateVault-v${{ env.APP_VER }}.apk
+          name: PrivateVault-v${{ env.APP_VER }}-Debug-APK
+          path: dist/PrivateVault-v${{ env.APP_VER }}-debug.apk
+
+      - name: Build Signed Release APK (when keystore secrets are configured)
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          HAS_KEYSTORE: ${{ secrets.PV_KEYSTORE_BASE64 != '' && secrets.PV_KEYSTORE_PASSWORD != '' && secrets.PV_KEY_ALIAS != '' && secrets.PV_KEY_PASSWORD != '' }}
+          PV_KEYSTORE_BASE64: ${{ secrets.PV_KEYSTORE_BASE64 }}
+          PV_KEYSTORE_PASSWORD: ${{ secrets.PV_KEYSTORE_PASSWORD }}
+          PV_KEY_ALIAS: ${{ secrets.PV_KEY_ALIAS }}
+          PV_KEY_PASSWORD: ${{ secrets.PV_KEY_PASSWORD }}
+        run: |
+          echo "$PV_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export PV_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          cd "$PROJ_DIR"
+          gradle assembleRelease --no-daemon
+          APK=$(find . -path "*/outputs/apk/release/app-release.apk" | head -n 1)
+          if [ -n "$APK" ]; then
+            mkdir -p "$GITHUB_WORKSPACE/dist"
+            cp "$APK" "$GITHUB_WORKSPACE/dist/PrivateVault-v${APP_VER}-release.apk"
+          fi
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Upload Signed Release APK artifact
+        if: ${{ hashFiles('dist/*-release.apk') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrivateVault-v${{ env.APP_VER }}-Release-APK
+          path: dist/PrivateVault-v${{ env.APP_VER }}-release.apk

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp geometric white shield (centered inside 108dp adaptive safe zone) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,23 L81,33.5 L81,53.5 C81,68.8 69.2,79.6 54,85 C38.8,79.6 27,68.8 27,53.5 L27,33.5 Z" />
+    <!-- Emerald green keyhole -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,40.5 A7.5,7.5 0 1,1 53.99,40.5 Z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M50.3,53 L57.7,53 L60.8,67.5 L47.2,67.5 Z" />
+</vector>
